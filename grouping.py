@@ -4,7 +4,6 @@ from datetime import date
 def find_grouping(transactions, delt_of_days, m):
     """find money splitting scheme"""
     incoming = {}
-    outgoing = {}
 
     # print(transactions)
 
@@ -15,8 +14,9 @@ def find_grouping(transactions, delt_of_days, m):
 
         current = (source, target, amount, transaction_date)
 
-        outgoing.setdefault(source, []).append(current)
         incoming.setdefault(target, []).append(current)
+
+    # print(incoming)
 
     schemes = []
 
