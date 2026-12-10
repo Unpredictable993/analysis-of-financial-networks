@@ -10,44 +10,52 @@ def deep_look(graph, k, d, start, current, init_date, last_date, path, visited, 
     unless ofc it runs out of th max distance traveeled, or the time stamppoint goes back
     '''
 
-    if k <= 0:
-        return
+    #k = max acc
+    #t = the time difff
 
 
 
+    da_le_staack = [(k, current, last_date, path, visited)]
+    #we litterally did this in Op why do i gotta rewrite ts :(
+    #ts so messy with all these vars but its lowkey kinda understandable
 
-    for transaction in graph.get(current, []):
-        next_vertex = transaction[1]
-        current_date = transaction[3]
 
-        if current_date <= last_date:
+
+    while da_le_staack:
+        k, current,  last_date, path, visited = da_le_staack.pop()
+
+
+        #at least ts part is the same k cant be 0 but i did have to change the return to cont
+        #never fall
+        #got milk?
+        #david would understand
+        if k <= 0:
             continue
 
 
+        for transaction in graph.get(current, []):
+            next_vertex = transaction[1]
+            current_date = transaction[3]
 
+            if current_date <= last_date:
+                continue
 
-        if (current_date - init_date).days > d:
-            continue
+            if (current_date - init_date).days > d:
+                continue
 
+            if next_vertex == start:
+                cycles.append(path + [transaction])
+                continue
 
+            if next_vertex in visited:
+                continue
 
+            da_le_staack.append((k - 1, next_vertex, current_date, path + [transaction], visited | {next_vertex}))
 
-        if next_vertex == start:
-            cycles.append(path + [transaction])
-            continue
+            #ok i thought ts would be bad but all i had to do was adda  while loop
+            #noice
+            #ts so corny, im talking abt the comments, yes they corny
 
-        if next_vertex in visited:
-            continue
-
-        path.append(transaction)
-        visited.add(next_vertex)
-
-        deep_look(graph, k - 1, d, start, next_vertex, init_date, current_date, path, visited, cycles)
-
-
-
-        path.pop()
-        visited.remove(next_vertex)
 
 def find_temporal_cycles(transactions, k, delt_of_days):
     '''finding the temporal cycles in a graphh of transactions'''
@@ -79,6 +87,9 @@ def find_temporal_cycles(transactions, k, delt_of_days):
 
                 continue
             deep_look(trnsatn_dct, k - 1, delt_of_days, start, current, init_date, last_date, path, visited, cycles)
+
+
+
 
     return cycles
 
