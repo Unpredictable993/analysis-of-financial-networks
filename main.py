@@ -3,7 +3,7 @@ import argparse
 import sys
 
 from scc import file_to_graph, kosaraju_scc, filter_by_scc
-from DFS_temporal import find_temporal_cycles
+from DFS_temporal import find_scc_cycles
 from grouping import find_grouping
 from pagerank import risk_pagerank
 from Edmonds_Carp import build_capacities, edmonds_karp
@@ -37,17 +37,6 @@ def generate_db(noise, max_sum, cycles_n, groups_n, channels_n, path=DEFAULT_FIL
         print("\nКанали A -> B (їх можна ввести в пункті 6 або в --flow):")
         for source, sink in channels:
             print(f"  {source}  ->  {sink}")
-
-
-def find_cycles_in_scc(transactions, all_scc, k, cycle_days):
-    """
-    Temporal cycles searched only inside strongly connected components:
-    every cycle lies within one SCC, so transfers between components are dropped.
-    """
-    cycles = []
-    for group in filter_by_scc(transactions, all_scc):
-        cycles.extend(find_temporal_cycles(group, k, cycle_days))
-    return cycles
 
 
 def print_flow(transactions, vertices, source, sink):
@@ -109,7 +98,7 @@ def run_analysis(file_path, algos, k, cycle_days, group_days, min_m, top_n, deta
             if len(all_scc) > 10:
                 print(f"  ... та ще {len(all_scc) - 10} груп.")
 
-    cycles = find_cycles_in_scc(transactions, all_scc, k, cycle_days) if (do_cycles or do_pagerank) else []
+    cycles = find_scc_cycles(transactions, all_scc, k, cycle_days) if (do_cycles or do_pagerank) else []
     if do_cycles:
         print(f"\n[Cycles] Знайдено часових циклів: {len(cycles)}")
         if details:
