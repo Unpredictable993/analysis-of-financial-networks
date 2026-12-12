@@ -74,22 +74,21 @@ def random_person():
     surname = random.choice(surnames)
     return f'{name} {surname}'
 
-def create_transactions_file(max_amount = 1000000, transacions_number = 10**3):
+def create_transactions_file(max_amount = 1000000, transacions_number = 10**3, path = 'Transactions.csv'):
     """Creates a file with random transactions"""
-    with open ('Transactions.csv', 'w', encoding='utf-8') as file:
+    with open (path, 'w', encoding='utf-8') as file:
         for _ in range(transacions_number):
             source = random_person()
             target = random_person()
-            amount = random.randint(1, max_amount)
             amount = random.randint(1, max_amount)
             date = random_date()
             file.write(f'{source},{target},{amount},{date}\n')
 
 
-def add_specail_transacions1(delta, amount_of_money, steps):
+def add_specail_transacions1(delta, amount_of_money, steps, path = 'Transactions.csv'):
     scheme = [] # видалити потім
     """Creates transactions viable for the first algorythm"""
-    with open ('Transactions.csv', 'a', encoding='utf-8') as file:
+    with open (path, 'a', encoding='utf-8') as file:
         first = random_person()
         date1 = random_date(start = random_date())
         someone = random_person()
@@ -110,10 +109,10 @@ def add_specail_transacions1(delta, amount_of_money, steps):
         #замкнули коло, гроші повернулись до першого чувака
         return scheme #delete
 
-def add_specail_transacions2(delta, amount_of_money, users):
+def add_specail_transacions2(delta, amount_of_money, users, path = 'Transactions.csv'):
     """Creates transactions viable for the second algorythm"""
     scheme=[]
-    with open ('Transactions.csv', 'a', encoding='utf-8') as file:
+    with open (path, 'a', encoding='utf-8') as file:
         source = random_person()
         date1 = random_date()
         someone = random_person()
@@ -134,10 +133,10 @@ def add_specail_transacions2(delta, amount_of_money, users):
         #створили users посередників, кожен отримав шматок і переслав приймачу
     return scheme
 
-def add_specail_transacions3(delta, amount_of_money, paths):
+def add_specail_transacions3(delta, amount_of_money, paths, path = 'Transactions.csv'):
     """Creates transactions viable for the third algorythm"""
     scheme=[]
-    with open ('Transactions.csv', 'a', encoding='utf-8') as file:
+    with open (path, 'a', encoding='utf-8') as file:
         a = random_person()
         date1 = random_date()
         someone=random_person()
