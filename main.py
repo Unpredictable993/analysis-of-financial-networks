@@ -2,6 +2,7 @@ from scc import file_to_graph, kosaraju_scc, filter_by_scc
 from DFS_temporal import find_temporal_cycles
 from grouping import find_grouping
 from pagerank import risk_pagerank
+from Edmonds_Carp import build_capacities, edmonds_karp
 from test import (
     create_transactions_file,
     add_specail_transacions1,
@@ -37,10 +38,47 @@ def generate_database():
         add_specail_transacions1(delta=3, amount_of_money=50000, steps=10)
     for _ in range(n_groups):
         add_specail_transacions2(delta=3, amount_of_money=100000, users=4)
+
+    # перший переказ схеми приходить на A, останній іде на B
+    channels = []
     for _ in range(n_channels):
-        add_specail_transacions3(delta=3, amount_of_money=90000, paths=3)
+        scheme = add_specail_transacions3(delta=3, amount_of_money=90000, paths=3)
+        channels.append((scheme[0][1], scheme[-1][1]))
 
     print("Базу Transactions.csv оновлено!")
+
+    if channels:
+        print("\nКанали A -> B (їх можна ввести в пункті 6):")
+        for source, sink in channels:
+            print(f"  {source}  ->  {sink}")
+
+
+def print_flow(transactions, vertices, source, sink):
+    """Max flow and min cut between two accounts (Edmonds-Karp)."""
+    if not source or not sink:
+        print("\n[Flow] Пропущено: не вказано джерело або приймач.")
+        return
+
+    missing = [name for name in (source, sink) if name not in vertices]
+    if missing:
+        print(f"\n[Flow] Рахунку немає в базі: {', '.join(missing)}")
+        return
+
+    try:
+        flow, cut = edmonds_karp(build_capacities(transactions), source, sink)
+    except ValueError as err:
+        print(f"\n[Flow] {err}")
+        return
+
+    print(f"\n[Flow] Максимальний потік {source} -> {sink}: {flow:.2f}")
+    if flow <= 0:
+        print("  Шляху між цими рахунками немає.")
+        return
+
+    total = sum(c for _, _, c in cut)
+    print(f"  Мінімальний розріз: {len(cut)} ребер, разом {total:.2f}")
+    for a, b, c in cut:
+        print(f"    {a} -> {b} | {c:.2f}")
 
 
 def main():
@@ -51,6 +89,7 @@ def main():
         print("2 - Cycles (часові цикли)")
         print("3 - Grouping (дроблення коштів)")
         print("4 - PageRank (рейтинг ризику)")
+        print("6 - Flow (макс. потік і мін. розріз A -> B)")
         print("5 - Запустити ВСІ алгоритми")
         print("q - Вихід")
         print("=" * 55)
@@ -74,8 +113,9 @@ def main():
         do_cycles = do_all or "2" in choice
         do_grouping = do_all or "3" in choice
         do_pagerank = do_all or "4" in choice
+        do_flow = do_all or "6" in choice
 
-        if not (do_scc or do_cycles or do_grouping or do_pagerank):
+        if not (do_scc or do_cycles or do_grouping or do_pagerank or do_flow):
             print("Невідома команда.")
             continue
 
@@ -92,6 +132,10 @@ def main():
 
         if do_pagerank:
             top_n = ask_int("Скільки топ-клієнтів вивести (0 = усіх)", 10, 0, 1000)
+
+        if do_flow:
+            flow_source = input("Рахунок-джерело A [Enter = пропустити]: ").strip()
+            flow_sink = input("Рахунок-приймач B [Enter = пропустити]: ").strip()
 
         vertices, orig_dict, rev_dict, transactions = file_to_graph(filename)
         print(f"\nЗавантажено: {len(vertices)} клієнтів, {len(transactions)} транзакцій.")
@@ -118,6 +162,9 @@ def main():
             if details:
                 for i, (src, dst, mids, _) in enumerate(schemes, 1):
                     print(f"  #{i}: {src} -> [{', '.join(sorted(mids))}] -> {dst}")
+
+        if do_flow:
+            print_flow(transactions, vertices, flow_source, flow_sink)
 
         if do_pagerank:
             ranking = risk_pagerank(transactions, cycles, schemes, top_n or None)
