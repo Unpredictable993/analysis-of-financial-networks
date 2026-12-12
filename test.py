@@ -97,14 +97,14 @@ def add_specail_transacions1(delta, amount_of_money, steps):
         scheme.append((someone, first, amount_of_money, date1)) #delete
         #створили відправника, він типу отримав гроші
         poperedyi=first
-        for _ in range(10):
+        for _ in range(steps):
             curent = random_person()
-            date1 = random_date(start = date1, delta=3) #переписуємо старт, бо тоді пізніша по запису транзакція може бути раніше по часу
+            date1 = random_date(start = date1 + datetime.timedelta(days=1), delta=delta) #переписуємо старт, бо тоді пізніша по запису транзакція може бути раніше по часу
             file.write(f'{poperedyi},{curent},{amount_of_money},{date1}\n')
             scheme.append((poperedyi, curent, amount_of_money, date1))#delete
             poperedyi = curent
         #створили 10 перекидів, кожен від попереднього до наступного
-        date1 = random_date(start = date1, delta=3)
+        date1 = random_date(start = date1 + datetime.timedelta(days=1), delta=delta)
         file.write(f'{poperedyi},{first},{amount_of_money},{date1}\n')
         scheme.append((poperedyi, first, amount_of_money, date1))#delete
         #замкнули коло, гроші повернулись до першого чувака
@@ -125,10 +125,10 @@ def add_specail_transacions2(delta, amount_of_money, users):
         part = amount_of_money // users
         for _ in range(users):
             mid = random_person()
-            date2 = random_date(start = date1, delta=delta) #джерело скидає шматок посереднику
+            date2 = random_date(start = date1 + datetime.timedelta(days=1), delta=delta) #джерело скидає шматок посереднику
             file.write(f'{source},{mid},{part},{date2}\n')
             scheme.append((source, mid, part, date2))
-            date3 = random_date(start = date2, delta=delta) #посередник пересилає далі, тому старт від date2
+            date3 = random_date(start = date2 + datetime.timedelta(days=1), delta=delta) #посередник пересилає далі, тому старт від date2
             file.write(f'{mid},{target},{part},{date3}\n')
             scheme.append((mid, target, part, date3))
         #створили users посередників, кожен отримав шматок і переслав приймачу
