@@ -1,30 +1,26 @@
+from transactions_io import read_transactions
 
 def file_to_graph(path):
+    """
+    Reads transactions from csv and builds the transfer graph.
+    Returns (vertices, original_transfer_dict, reversed_transfer_dict, transactions).
+    """
+    # список усіх переказів у форматі кортежів
+    # (відправник, отримувач, сума, дата)
+    transactions = read_transactions(path)
 
     # кожен рахунок буде вершиною графа. vertices - сет вершин
     vertices = set()
 
-    # transfer_dict - словники де будуть записи про те, 
+    # transfer_dict - словники де будуть записи про те,
     # куди переказував кошти кожен рахунок
     original_transfer_dict = {}
     reversed_transfer_dict = {}
 
-    # список усіх переказів у форматі кортежів 
-    # (відправник, отримувач, сума, дата)
-    transactions = []
-
-    with open(path, "r", encoding="utf-8") as tranc_list:
-        for record in tranc_list:
-            sender, recipient, amount, date = record.strip().split(",")
-
-            if sender == recipient:
-                continue
-
-            transactions.append( (sender, recipient, float(amount), date) )
-            vertices.update( [sender, recipient] )
-
-            original_transfer_dict.setdefault(sender, set()).add(recipient)
-            reversed_transfer_dict.setdefault(recipient, set()).add(sender)
+    for sender, recipient, _, _ in transactions:
+        vertices.update([sender, recipient])
+        original_transfer_dict.setdefault(sender, set()).add(recipient)
+        reversed_transfer_dict.setdefault(recipient, set()).add(sender)
 
     return vertices, original_transfer_dict, reversed_transfer_dict, transactions
 

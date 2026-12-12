@@ -1,5 +1,5 @@
 """grouping implementation"""
-from datetime import date
+from transactions_io import parse_timestamp, days_between
 
 def find_grouping(transactions, delt_of_days, m):
     """find money splitting scheme"""
@@ -10,7 +10,7 @@ def find_grouping(transactions, delt_of_days, m):
     for transaction in transactions:
         # print(transaction)
         source, target, amount, transaction_date = transaction
-        transaction_date = date.fromisoformat(transaction_date)
+        transaction_date = parse_timestamp(transaction_date)
 
         current = (source, target, amount, transaction_date)
 
@@ -37,7 +37,7 @@ def find_grouping(transactions, delt_of_days, m):
                 if first_date >= second_date:
                     continue
 
-                if (second_date - first_date).days > delt_of_days:
+                if days_between(first_date, second_date) > delt_of_days:
                     continue
 
                 grouped.setdefault(source, {})

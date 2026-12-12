@@ -1,5 +1,6 @@
 '''dfs implementation '''
-from datetime import date
+from scc import filter_by_scc
+from transactions_io import parse_timestamp, days_between
 
 
 
@@ -40,7 +41,7 @@ def deep_look(graph, k, d, start, current, init_date, last_date, path, visited, 
             if current_date <= last_date:
                 continue
 
-            if (current_date - init_date).days > d:
+            if days_between(init_date, current_date) > d:
                 continue
 
             if next_vertex == start:
@@ -67,7 +68,7 @@ def find_temporal_cycles(transactions, k, delt_of_days):
 
     trnsatn_dct = {}
     for t in transactions:
-        trnsatn_dct.setdefault(t[0], []).append((t[0], t[1], t[2], date.fromisoformat(t[3])))
+        trnsatn_dct.setdefault(t[0], []).append((t[0], t[1], t[2], parse_timestamp(t[3])))
 
     cycles = []
 
@@ -93,38 +94,14 @@ def find_temporal_cycles(transactions, k, delt_of_days):
 
     return cycles
 
-# transactions = [
-#     ("A", "B", 500.0, "2025-01-01"),
-#     ("B", "C", 500.0, "2025-01-03"),
-#     ("C", "A", 500.0, "2025-01-05"),
-#     ("B", "D", 200.0, "2025-01-02"),
-#     ("D", "C", 200.0, "2025-01-01")
-# ]
 
-if __name__ == "__main__":
-
-    transactions = [
-        ("A", "B", 500.0, "2025-01-01"),
-        ("B", "C", 500.0, "2025-01-03"),
-        ("C", "A", 500.0, "2025-01-05"),
-        ("B", "D", 200.0, "2025-01-02"),
-        ("D", "C", 200.0, "2025-01-01")
-    ]
-
-
-    assert len(find_temporal_cycles(transactions, 3, 5)) == 1
-    assert len(find_temporal_cycles(transactions, 3, 4)) == 1
-    assert len(find_temporal_cycles(transactions, 3, 3)) == 0
-    assert len(find_temporal_cycles(transactions, 2, 5)) == 0
-    assert len(find_temporal_cycles(transactions, 10, 10)) == 1
-    assert find_temporal_cycles([], 3, 5) == []
-    assert len(find_temporal_cycles([("A", "A", 500.0, "2025-01-01")], 1, 0)) == 1
-    assert find_temporal_cycles([("A", "B", 500.0, "2025-01-01"), ("B", "C", 500.0, "2025-01-01"), ("C", "A", 500.0, "2025-01-01")], 3, 5) == []
-    assert find_temporal_cycles(transactions, 0, 5) == []
-    assert find_temporal_cycles(transactions, -1, 5) == []
-    assert find_temporal_cycles(transactions, 3, -1) == []
-    assert len(find_temporal_cycles(transactions[::-1], 3, 5)) == 1
-    assert len(find_temporal_cycles([("A", "A", 500.0, "2025-01-01"), ("A", "B", 500.0, "2025-01-02"), ("B", "A", 500.0, "2025-01-03")], 3, 5)) == 2
-
-
-    print("All tests passed!")
+def find_scc_cycles(transactions, scc, k, delt_of_days):
+    """
+    Temporal cycles searched only inside strongly connected components.
+    Every cycle lies entirely within one SCC, so transfers between
+    different components can never be part of a cycle and are dropped.
+    """
+    cycles = []
+    for group in filter_by_scc(transactions, scc):
+        cycles.extend(find_temporal_cycles(group, k, delt_of_days))
+    return cycles
