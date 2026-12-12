@@ -16,7 +16,7 @@ import unittest
 import generator
 from scc import file_to_graph, kosaraju_scc, filter_by_scc
 from transactions_io import read_transactions
-from DFS_temporal import find_temporal_cycles, find_scc_cycles
+from temporal_cycles import find_temporal_cycles, find_scc_cycles
 from grouping import find_grouping
 from pagerank import (
     build_weighted_graph,
@@ -25,7 +25,7 @@ from pagerank import (
     iterate_pagerank,
     risk_pagerank,
 )
-from Edmonds_Carp import (
+from edmonds_karp import (
     augment,
     bfs,
     build_capacities,
@@ -141,7 +141,7 @@ class TestCycles(unittest.TestCase):
 
 
 class TestCyclesEdgeCases(unittest.TestCase):
-    """Cases that used to live in the __main__ block of DFS_temporal.py"""
+    """Edge cases of find_temporal_cycles"""
     TRANSACTIONS = TestCycles.TRANSACTIONS
 
     def test_cases(self):
@@ -406,7 +406,7 @@ class TestEdmondsKarp(unittest.TestCase):
 # ============================== PageRank ==============================
 
 class TestPageRank(unittest.TestCase):
-    """Cases that used to live in the __main__ block of pagerank.py"""
+    """Weighted personalized PageRank"""
     STEP = [
         ("A", "B", 300.0, "2025-01-01"),
         ("A", "C", 100.0, "2025-01-02"),
@@ -516,10 +516,10 @@ class TestDetectionRate(unittest.TestCase):
         random.seed(2026)
         path = write_csv("")
         try:
-            generator.create_transactions_file(transacions_number=3000, path=path)
-            cycles_in = [generator.add_specail_transacions1(3, 50000, 10, path=path) for _ in range(5)]
-            groups_in = [generator.add_specail_transacions2(3, 100000, 4, path=path) for _ in range(5)]
-            channels_in = [generator.add_specail_transacions3(3, 90000, 3, path=path) for _ in range(5)]
+            generator.create_transactions_file(transactions_number=3000, path=path)
+            cycles_in = [generator.add_cycle_scheme(3, 50000, 10, path=path) for _ in range(5)]
+            groups_in = [generator.add_splitting_scheme(3, 100000, 4, path=path) for _ in range(5)]
+            channels_in = [generator.add_channel_scheme(3, 90000, 3, path=path) for _ in range(5)]
 
             vertices, orig, rev, transactions = file_to_graph(path)
         finally:

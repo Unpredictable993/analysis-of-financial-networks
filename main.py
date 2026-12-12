@@ -3,15 +3,15 @@ import argparse
 import sys
 
 from scc import file_to_graph, kosaraju_scc, filter_by_scc
-from DFS_temporal import find_scc_cycles
+from temporal_cycles import find_scc_cycles
 from grouping import find_grouping
 from pagerank import risk_pagerank
-from Edmonds_Carp import build_capacities, edmonds_karp
+from edmonds_karp import build_capacities, edmonds_karp
 from generator import (
     create_transactions_file,
-    add_specail_transacions1,
-    add_specail_transacions2,
-    add_specail_transacions3,
+    add_cycle_scheme,
+    add_splitting_scheme,
+    add_channel_scheme,
 )
 
 DEFAULT_FILE = "Transactions.csv"
@@ -19,16 +19,16 @@ DEFAULT_FILE = "Transactions.csv"
 
 def generate_db(noise, max_sum, cycles_n, groups_n, channels_n, path=DEFAULT_FILE):
     """Writes a synthetic transactions file with built-in laundering schemes"""
-    create_transactions_file(max_amount=max_sum, transacions_number=noise, path=path)
+    create_transactions_file(max_amount=max_sum, transactions_number=noise, path=path)
     for _ in range(cycles_n):
-        add_specail_transacions1(delta=3, amount_of_money=50000, steps=10, path=path)
+        add_cycle_scheme(delta=3, amount_of_money=50000, steps=10, path=path)
     for _ in range(groups_n):
-        add_specail_transacions2(delta=3, amount_of_money=100000, users=4, path=path)
+        add_splitting_scheme(delta=3, amount_of_money=100000, users=4, path=path)
 
     # перший переказ схеми приходить на A, останній іде на B
     channels = []
     for _ in range(channels_n):
-        scheme = add_specail_transacions3(delta=3, amount_of_money=90000, paths=3, path=path)
+        scheme = add_channel_scheme(delta=3, amount_of_money=90000, paths=3, path=path)
         channels.append((scheme[0][1], scheme[-1][1]))
 
     print(f"Базу {path} оновлено (шум: {noise}, цикли: {cycles_n}, дроблення: {groups_n}, канали: {channels_n}).")

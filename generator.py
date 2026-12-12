@@ -83,10 +83,10 @@ def random_person():
     return f'{name} {surname}'
 
 
-def create_transactions_file(max_amount=1000000, transacions_number=10**3, path='Transactions.csv'):
-    """Creates the file with transacions_number random transfers (noise)"""
+def create_transactions_file(max_amount=1000000, transactions_number=10**3, path='Transactions.csv'):
+    """Creates the file with transactions_number random transfers (noise)"""
     with open(path, 'w', encoding='utf-8') as file:
-        for _ in range(transacions_number):
+        for _ in range(transactions_number):
             source = random_person()
             target = random_person()
             amount = random.randint(1, max_amount)
@@ -94,7 +94,7 @@ def create_transactions_file(max_amount=1000000, transacions_number=10**3, path=
             file.write(f'{source},{target},{amount},{date}\n')
 
 
-def add_specail_transacions1(delta, amount_of_money, steps, path='Transactions.csv'):
+def add_cycle_scheme(delta, amount_of_money, steps, path='Transactions.csv'):
     """
     Cycle scheme: someone -> first -> 1 -> 2 -> ... -> steps -> first.
     Every next transfer happens 1..delta+1 days after the previous one.
@@ -124,7 +124,7 @@ def add_specail_transacions1(delta, amount_of_money, steps, path='Transactions.c
     return scheme
 
 
-def add_specail_transacions2(delta, amount_of_money, users, path='Transactions.csv'):
+def add_splitting_scheme(delta, amount_of_money, users, path='Transactions.csv'):
     """
     Splitting scheme: someone -> source -> {users intermediaries} -> target.
     Every intermediary gets amount_of_money // users and forwards it.
@@ -153,7 +153,7 @@ def add_specail_transacions2(delta, amount_of_money, users, path='Transactions.c
     return scheme
 
 
-def add_specail_transacions3(delta, amount_of_money, paths, path='Transactions.csv'):
+def add_channel_scheme(delta, amount_of_money, paths, path='Transactions.csv'):
     """
     Channel scheme: someone -> A, then `paths` chains A -> 3 intermediaries -> B.
     Every intermediary keeps a 5% fee, so less money reaches B.
@@ -198,8 +198,8 @@ if __name__ == '__main__':
     # noise, then 5 schemes of every kind, printed to the console
     create_transactions_file()
     for i in range(5):
-        print_scheme(f'Цикл {i + 1}', add_specail_transacions1(3, 50000, 10))
+        print_scheme(f'Цикл {i + 1}', add_cycle_scheme(3, 50000, 10))
     for i in range(5):
-        print_scheme(f'Дроблення {i + 1}', add_specail_transacions2(3, 100000, 4))
+        print_scheme(f'Дроблення {i + 1}', add_splitting_scheme(3, 100000, 4))
     for i in range(5):
-        print_scheme(f'Канал A -> B {i + 1}', add_specail_transacions3(3, 90000, 3))
+        print_scheme(f'Канал A -> B {i + 1}', add_channel_scheme(3, 90000, 3))
