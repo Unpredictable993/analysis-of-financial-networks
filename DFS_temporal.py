@@ -1,101 +1,77 @@
-'''dfs implementation '''
+"""Temporal cycles: money that goes around a chain of accounts and comes back.
+
+A temporal cycle is a closed path of transfers in which every next transfer
+happens strictly later than the previous one, and the whole cycle fits into
+a time window of delta_days days counted from its first transfer.
+"""
 from scc import filter_by_scc
 from transactions_io import parse_timestamp, days_between
 
 
+def extend_paths(graph, first, max_len, delta_days, cycles):
+    """
+    Iterative DFS over all paths that start with the transfer `first`.
 
-def deep_look(graph, k, d, start, current, init_date, last_date, path, visited, cycles):
-    '''
-    main function used to find cycles,
-    it is given the inital edge from which it gos thru every single path there is
-    unless ofc it runs out of th max distance traveeled, or the time stamppoint goes back
-    '''
+    A path is extended only by a transfer that happens after the previous one
+    and at most delta_days after the first one. A path that returns to the
+    start account is saved to `cycles`; other accounts may not repeat.
+    """
+    start, second, _, start_time = first
 
-    #k = max acc
-    #t = the time difff
+    # stack entry: (current account, time of the last transfer,
+    #               transfers on the path, accounts on the path)
+    stack = [(second, start_time, [first], {start, second})]
 
-
-
-    da_le_staack = [(k, current, last_date, path, visited)]
-    #we litterally did this in Op why do i gotta rewrite ts :(
-    #ts so messy with all these vars but its lowkey kinda understandable
-
-
-
-    while da_le_staack:
-        k, current,  last_date, path, visited = da_le_staack.pop()
-
-
-        #at least ts part is the same k cant be 0 but i did have to change the return to cont
-        #never fall
-        #got milk?
-        #david would understand
-        if k <= 0:
+    while stack:
+        account, last_time, path, visited = stack.pop()
+        if len(path) >= max_len:
             continue
 
+        for transfer in graph.get(account, ()):
+            target, time = transfer[1], transfer[3]
 
-        for transaction in graph.get(current, []):
-            next_vertex = transaction[1]
-            current_date = transaction[3]
-
-            if current_date <= last_date:
+            if time <= last_time:
+                continue
+            if days_between(start_time, time) > delta_days:
                 continue
 
-            if days_between(init_date, current_date) > d:
-                continue
-
-            if next_vertex == start:
-                cycles.append(path + [transaction])
-                continue
-
-            if next_vertex in visited:
-                continue
-
-            da_le_staack.append((k - 1, next_vertex, current_date, path + [transaction], visited | {next_vertex}))
-
-            #ok i thought ts would be bad but all i had to do was adda  while loop
-            #noice
-            #ts so corny, im talking abt the comments, yes they corny
+            if target == start:
+                cycles.append(path + [transfer])
+            elif target not in visited:
+                stack.append((target, time, path + [transfer], visited | {target}))
 
 
-def find_temporal_cycles(transactions, k, delt_of_days):
-    '''finding the temporal cycles in a graphh of transactions'''
+def find_temporal_cycles(transactions, k, delta_days):
+    """
+    Finds all temporal cycles of at most k transfers within delta_days.
 
-    if k <= 0 or delt_of_days < 0:
+    transactions: list of (source, target, amount, timestamp string)
+    Every transfer is tried as the first one of a cycle: the usual trick
+    "start the search from the smallest vertex" does not work when time
+    matters. Because time strictly increases along a cycle, each cycle is
+    found exactly once - from its earliest transfer.
+    Returns a list of cycles; a cycle is a list of transfers with parsed timestamps.
+    """
+    if k <= 0 or delta_days < 0:
         return []
 
-
-
-    trnsatn_dct = {}
-    for t in transactions:
-        trnsatn_dct.setdefault(t[0], []).append((t[0], t[1], t[2], parse_timestamp(t[3])))
+    # account -> its outgoing transfers
+    graph = {}
+    for source, target, amount, timestamp in transactions:
+        graph.setdefault(source, []).append((source, target, amount, parse_timestamp(timestamp)))
 
     cycles = []
-
-
-
-    for value in trnsatn_dct.values():
-        for transaction in value:
-            start = transaction[0]
-            current = transaction[1]
-            init_date = transaction[3]
-            last_date = transaction[3]
-            path = [transaction]
-            visited = {start, current}
-            if start == current:
-                if k >= 1 and delt_of_days >= 0:
-                    cycles.append(path)
-
-                continue
-            deep_look(trnsatn_dct, k - 1, delt_of_days, start, current, init_date, last_date, path, visited, cycles)
-
-
-
-
+    for outgoing in graph.values():
+        for first in outgoing:
+            if first[0] == first[1]:
+                # a transfer to yourself is a cycle of length 1
+                cycles.append([first])
+            else:
+                extend_paths(graph, first, k, delta_days, cycles)
     return cycles
 
 
-def find_scc_cycles(transactions, scc, k, delt_of_days):
+def find_scc_cycles(transactions, scc, k, delta_days):
     """
     Temporal cycles searched only inside strongly connected components.
     Every cycle lies entirely within one SCC, so transfers between
@@ -103,5 +79,5 @@ def find_scc_cycles(transactions, scc, k, delt_of_days):
     """
     cycles = []
     for group in filter_by_scc(transactions, scc):
-        cycles.extend(find_temporal_cycles(group, k, delt_of_days))
+        cycles.extend(find_temporal_cycles(group, k, delta_days))
     return cycles

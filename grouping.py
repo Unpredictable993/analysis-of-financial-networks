@@ -1,93 +1,75 @@
-"""grouping implementation"""
+"""Splitting schemes (structuring).
+
+A large amount is split between several intermediaries, and each of them
+forwards its part to the same final account:
+
+    source -> {at least M intermediaries} -> target
+"""
 from transactions_io import parse_timestamp, days_between
 
-def find_grouping(transactions, delt_of_days, m):
-    """find money splitting scheme"""
+
+def find_grouping(transactions, delta_days, m):
+    """
+    Finds all schemes source -> {at least m intermediaries} -> target.
+
+    A route source -> middle -> target counts only if the second transfer
+    happens after the first one and at most delta_days later.
+
+    transactions: list of (source, target, amount, timestamp string)
+    Returns a list of (source, target, intermediaries, scheme_transactions),
+    where intermediaries is a set of accounts and scheme_transactions lists
+    the transfers that form the scheme (first, second, first, second, ...).
+    """
+    # account -> transfers it received
     incoming = {}
-
-    # print(transactions)
-
-    for transaction in transactions:
-        # print(transaction)
-        source, target, amount, transaction_date = transaction
-        transaction_date = parse_timestamp(transaction_date)
-
-        current = (source, target, amount, transaction_date)
-
-        incoming.setdefault(target, []).append(current)
-
-    # print(incoming)
+    for source, target, amount, timestamp in transactions:
+        incoming.setdefault(target, []).append((source, target, amount, parse_timestamp(timestamp)))
 
     schemes = []
+    for target, into_target in incoming.items():
+        # source -> {middle: [(first transfer, second transfer), ...]}
+        routes = {}
 
-    for target, target_transactions in incoming.items():
-        grouped = {}
+        for second in into_target:
+            middle, second_time = second[0], second[3]
 
-        for second_transaction in target_transactions:
-            middle = second_transaction[0]
-            second_date = second_transaction[3]
+            for first in incoming.get(middle, []):
+                source, first_time = first[0], first[3]
 
-            for first_transaction in incoming.get(middle, []):
-                source = first_transaction[0] #від кого
-                first_date = first_transaction[3] #коли
-
-                if source == middle or source == target:
+                if source in (middle, target):
+                    continue
+                if first_time >= second_time:
+                    continue
+                if days_between(first_time, second_time) > delta_days:
                     continue
 
-                if first_date >= second_date:
-                    continue
+                routes.setdefault(source, {}).setdefault(middle, []).append((first, second))
 
-                if days_between(first_date, second_date) > delt_of_days:
-                    continue
-
-                grouped.setdefault(source, {})
-                grouped[source].setdefault(middle, [])
-
-                grouped[source][middle].append(
-                    (first_transaction, second_transaction)
-                )
-
-        for source, intermediaries in grouped.items():
-            if len(intermediaries) < m:
+        for source, by_middle in routes.items():
+            if len(by_middle) < m:
                 continue
 
-            scheme_transactions = []
-            for middle_transactions in intermediaries.values():
-                for first_transaction, second_transaction in middle_transactions:
-                    scheme_transactions.append(first_transaction)
-                    scheme_transactions.append(second_transaction)
+            scheme_transactions = [
+                transfer
+                for pairs in by_middle.values()
+                for pair in pairs
+                for transfer in pair
+            ]
+            schemes.append((source, target, set(by_middle), scheme_transactions))
 
-            schemes.append((
-                source,
-                target,
-                set(intermediaries),
-                scheme_transactions
-            ))
-
-    # формат - (джерело, кінцевий отримувач, посередники, всі транзакції, які утворюють схему)
     return schemes
 
 
 if __name__ == "__main__":
-    test_transactions = [
+    demo = [
         ("S", "A", 25000.0, "2025-01-01"),
         ("S", "B", 25000.0, "2025-01-02"),
         ("S", "C", 25000.0, "2025-01-03"),
         ("A", "D", 25000.0, "2025-01-04"),
         ("B", "D", 25000.0, "2025-01-05"),
         ("C", "D", 25000.0, "2025-01-06"),
-
         ("X", "Y", 10000.0, "2025-01-01"),
-        ("Y", "Z", 10000.0, "2025-01-10")
+        ("Y", "Z", 10000.0, "2025-01-10"),
     ]
-
-    # transactions = []
-
-    # with open("Transactions.csv", "r", encoding="utf-8") as file:
-    #     for line in file:
-    #         line = line.strip().split(",")
-    #         transactions.append(line)
-
-
-    found_schemes = find_grouping(test_transactions, 5, 3)
-    print(found_schemes)
+    for src, dst, middles, _ in find_grouping(demo, 5, 3):
+        print(f"{src} -> [{', '.join(sorted(middles))}] -> {dst}")
