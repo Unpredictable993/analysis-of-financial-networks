@@ -125,9 +125,13 @@ def run_analysis(file_path, algos, k, cycle_days, group_days, min_m, top_n, deta
 
     if do_pagerank:
         ranking = risk_pagerank(transactions, cycles, schemes, top_n if top_n > 0 else None)
+        # ranks sum to 1, so a raw rank shrinks as the base grows;
+        # rank * number of accounts = how many times riskier than an average account
+        accounts = len(vertices)
         print(f"\n[PageRank] Топ-{len(ranking)} ризикованих рахунків:")
+        print(f"  {'#':>3} {'Рахунок':<25} | {'Ранг':>8} | {'× середнього':>12}")
         for i, (acc, score) in enumerate(ranking, 1):
-            print(f"  {i:>2}. {acc:<25} | {score:.6f}")
+            print(f"  {i:>2}. {acc:<25} | {score:.6f} | {score * accounts:>12.1f}")
 
 
 def ask_int(prompt, default, min_val, max_val):
