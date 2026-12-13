@@ -4,8 +4,35 @@ A large amount is split between several intermediaries, and each of them
 forwards its part to the same final account:
 
     source -> {at least M intermediaries} -> target
+
+The whole scheme must fit into delta_days: from the first transfer
+source -> middle to the last transfer middle -> target.
 """
 from transactions_io import parse_timestamp, days_between
+
+
+def best_window(by_middle, delta_days):
+    """
+    The largest set of routes that fits into one window of delta_days days.
+
+    by_middle: {middle: [(first transfer, second transfer), ...]}
+    A window starts at some first transfer t0 and holds every route whose
+    first transfer is not earlier than t0 and whose second transfer is at
+    most delta_days after t0. The window with the most different
+    intermediaries wins (the earliest one on a tie).
+    Returns the list of (first, second) pairs in that window.
+    """
+    pairs = sorted((pair for pairs in by_middle.values() for pair in pairs),
+                   key=lambda pair: pair[0][3])
+
+    best, best_count = [], 0
+    for i, (start, _) in enumerate(pairs):
+        t0 = start[3]
+        inside = [pair for pair in pairs[i:] if days_between(t0, pair[1][3]) <= delta_days]
+        count = len({first[1] for first, _ in inside})
+        if count > best_count:
+            best, best_count = inside, count
+    return best
 
 
 def find_grouping(transactions, delta_days, m):
@@ -13,12 +40,16 @@ def find_grouping(transactions, delta_days, m):
     Finds all schemes source -> {at least m intermediaries} -> target.
 
     A route source -> middle -> target counts only if the second transfer
-    happens after the first one and at most delta_days later.
+    happens after the first one. At least m different intermediaries must
+    fit into one time window of delta_days (see best_window); routes spread
+    over a longer period are not one scheme.
 
     transactions: list of (source, target, amount, timestamp string)
     Returns a list of (source, target, intermediaries, scheme_transactions),
     where intermediaries is a set of accounts and scheme_transactions lists
     the transfers that form the scheme (first, second, first, second, ...).
+    For every (source, target) pair the window with the most intermediaries
+    is reported.
     """
     # account -> transfers it received
     incoming = {}
@@ -49,13 +80,13 @@ def find_grouping(transactions, delta_days, m):
             if len(by_middle) < m:
                 continue
 
-            scheme_transactions = [
-                transfer
-                for pairs in by_middle.values()
-                for pair in pairs
-                for transfer in pair
-            ]
-            schemes.append((source, target, set(by_middle), scheme_transactions))
+            window = best_window(by_middle, delta_days)
+            middles = {first[1] for first, _ in window}
+            if len(middles) < m:
+                continue
+
+            scheme_transactions = [transfer for pair in window for transfer in pair]
+            schemes.append((source, target, middles, scheme_transactions))
 
     return schemes
 

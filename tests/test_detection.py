@@ -33,7 +33,9 @@ class TestDetectionRate(unittest.TestCase):
             os.remove(path)
         scc = kosaraju_scc(vertices, orig, rev)
         cycles = find_scc_cycles(transactions, scc, 15, 50)
-        schemes = find_grouping(transactions, 5, 3)
+        # a generated scheme lasts up to 8 days (1..4 to split, 1..4 to forward),
+        # so the window is the default --group-days of 10
+        schemes = find_grouping(transactions, 10, 3)
         found_edges = [{(t[0], t[1]) for t in cycle} for cycle in cycles]
         cycles_found = sum((1 for scheme in cycles_in if {(t[0], t[1]) for t in scheme[1:]} in found_edges))
         groups_found = sum((1 for scheme in groups_in if any((s[0] == scheme[1][0] and s[1] == scheme[2][1] for s in schemes))))

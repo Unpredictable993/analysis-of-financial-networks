@@ -204,7 +204,7 @@ def interactive_mode():
 
         k = ask_int("Макс. довжина циклу (k)", 15, 1, 50) if ("all" in algos or "cycles" in algos or "pagerank" in algos) else 15
         c_days = ask_int("Макс. днів у циклі", 50, 0, 365) if ("all" in algos or "cycles" in algos or "pagerank" in algos) else 50
-        g_days = ask_int("Макс. днів для дроблення", 5, 1, 365) if ("all" in algos or "grouping" in algos or "pagerank" in algos) else 5
+        g_days = ask_int("Макс. днів на всю схему дроблення", 10, 1, 365) if ("all" in algos or "grouping" in algos or "pagerank" in algos) else 10
         min_m = ask_int("Мін. посередників (m)", 3, 2, 50) if ("all" in algos or "grouping" in algos or "pagerank" in algos) else 3
         top_n = ask_int("Скільки топ-клієнтів вивести (0 = усіх)", 10, 0, 1000) if ("all" in algos or "pagerank" in algos) else 10
 
@@ -252,7 +252,7 @@ def build_parser():
     parser.add_argument("-f", "--file", default="Transactions.csv", help="Шлях до CSV-файлу")
     parser.add_argument("-k", "--cycle-len", type=int_at_least(1), default=15, help="Макс. довжина циклу k (за замовчуванням: 15)")
     parser.add_argument("--cycle-days", type=int_at_least(0), default=50, help="Макс. днів для циклу (за замовчуванням: 50)")
-    parser.add_argument("--group-days", type=int_at_least(1), default=5, help="Макс. днів для дроблення (за замовчуванням: 5)")
+    parser.add_argument("--group-days", type=int_at_least(1), default=10, help="Макс. днів на всю схему дроблення (за замовчуванням: 10)")
     parser.add_argument("-m", "--min-m", type=int_at_least(1), default=3, help="Мін. кількість посередників m (за замовчуванням: 3)")
     parser.add_argument("--top-n", type=int_at_least(0), default=10, help="Кількість топ-клієнтів у PageRank, 0 = усі (за замовчуванням: 10)")
     parser.add_argument("--details", action="store_true", help="Виводити приклади знайдених груп і схем")
